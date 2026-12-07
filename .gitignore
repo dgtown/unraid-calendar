@@ -5,3 +5,7 @@ data/
 
 # PlatformIO
 display/.pio/
+
+# Python
+__pycache__/
+.pytest_cache/

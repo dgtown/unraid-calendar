@@ -105,6 +105,9 @@ any other server.
 If Outlook doesn't let the page read the link, the page says so: open the link in Chrome so the `.ics`
 file downloads, then tap **Use a downloaded .ics file instead** and pick it.
 
+From a computer instead of the phone: see [`desktop/`](../desktop/README.md), a Python script that
+sends the same thing over the computer's Bluetooth and can re-send on a timer.
+
 The page lives in `phone/` and is published by the "Publish phone page" workflow. One-time setup:
 repository **Settings → Pages → Source: GitHub Actions**.
 
