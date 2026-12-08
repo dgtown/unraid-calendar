@@ -140,7 +140,7 @@ object Sender {
                     val which = if (devices.size > 1) " ${n + 1} of ${devices.size}" else ""
                     try {
                         say("Sending to display$which...")
-                        Display.send(context, d) { i, total ->
+                        Display.send(context, d, out.lines) { i, total ->
                             if (i % 10 == 0 || i == total) say("Sending to display$which... $i/$total")
                         }
                         sent.add(d.address)
