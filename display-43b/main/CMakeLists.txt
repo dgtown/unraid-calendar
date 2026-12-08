@@ -11,3 +11,5 @@ idf_component_register(
     INCLUDE_DIRS "." "ui"
     REQUIRES bsp lvgl nvs_flash bt esp_timer esp_partition esp_driver_i2c esp_app_format json esp_rom
 )
+# Dates and keys are printed into small, sized buffers on purpose.
+target_compile_options(${COMPONENT_LIB} PRIVATE -Wno-format-truncation)

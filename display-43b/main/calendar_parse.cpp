@@ -95,7 +95,10 @@ bool calendar_parse_day(const char *json, int year, int month, int mday, const c
         localtime_r(&d.begin, &lt);
         snprintf(d.title, sizeof(d.title), "%s %s %d", wd[lt.tm_wday], mo[lt.tm_mon], lt.tm_mday);
     }
-    if (!d.label[0]) snprintf(d.label, sizeof(d.label), "%.11s", d.title);
+    if (!d.label[0]) {
+        strncpy(d.label, d.title, sizeof(d.label) - 1);
+        d.label[sizeof(d.label) - 1] = 0;
+    }
     out->day_count++;
     return root != nullptr;
 }
