@@ -1,0 +1,55 @@
+name: Build 4.3B display firmware
+
+on:
+  push:
+    paths: ['display-43b/**', '.github/workflows/display-43b.yml']
+  pull_request:
+    paths: ['display-43b/**', '.github/workflows/display-43b.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with ESP-IDF
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.5.1
+          target: esp32s3
+          path: display-43b
+          # One file with everything (bootloader, partition table, program), flashed at 0x0.
+          command: idf.py build && idf.py merge-bin -o calendar-display-43b.bin
+      - run: |
+          cp display-43b/build/calendar-display-43b.bin .
+          cp display-43b/build/calendar_display_43b.bin calendar-display-43b-app.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calendar-display-43b
+          path: |
+            calendar-display-43b.bin
+            calendar-display-43b-app.bin
+
+  # On main, also publish the file with the other display builds, so it can be
+  # downloaded with a plain link: .../releases/download/display-latest/calendar-display-43b.bin
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: calendar-display-43b
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view display-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create display-latest -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+              --title "Display firmware (latest build)" --notes "Rebuilt on every change to the display firmware."
+          gh release upload display-latest out/calendar-display-43b.bin -R "$GITHUB_REPOSITORY" --clobber

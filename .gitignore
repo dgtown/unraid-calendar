@@ -9,3 +9,10 @@ display/.pio/
 # Python
 __pycache__/
 .pytest_cache/
+
+# ESP-IDF (display-43b)
+display-43b/build/
+display-43b/sdkconfig
+display-43b/sdkconfig.old
+display-43b/managed_components/
+display-43b/dependencies.lock
