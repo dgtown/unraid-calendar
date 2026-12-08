@@ -139,6 +139,10 @@ days of the calendar. It reads `/api/display?token=<FEED_TOKEN>`, a small JSON a
 formatted in the app's time zone (`&days=1..14`, default 7; `&start=YYYY-MM-DD`), plus the current month's
 event count per day. `/api/display/month?ym=YYYY-MM&token=...` returns other months. See [display/README.md](display/README.md).
 
+The display's Bluetooth build (for places without the home Wi-Fi) gets the calendar from a phone or computer
+instead: the [phone page](phone/), the [Python sender](desktop/README.md), or the [Android app](android/README.md),
+which can send by itself whenever the phone is near a display.
+
 ## Behind a reverse proxy
 
 You can put the calendar behind Nginx Proxy Manager, SWAG, Caddy or Cloudflare Tunnel to reach it at

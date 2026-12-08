@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calendar Sender</string>
+    <string name="intro">Sends your calendar to the Bluetooth calendar displays (Calendar-Display) near you.</string>
+    <string name="link_label">Calendar link (.ics)</string>
+    <string name="link_hint">Paste your Outlook published ICS link</string>
+    <string name="weeks_label">How far ahead</string>
+    <string name="send">Send now</string>
+    <string name="preview">Preview</string>
+    <string name="auto">Send automatically when I\'m near a display</string>
+    <string name="every_label">Send again every</string>
+    <string name="auto_hint">With this on, the phone watches for a display in the background (low power) and sends when it sees one, then again at the time above while you stay near it. Nothing happens when no display is around.</string>
+    <string name="battery">Let it run in the background</string>
+    <string name="help">If the display says it knows a different phone: on the display, open setup (hold the screen 5 seconds, let go), tick \"Let a different phone send\", Save, and send again. Each display keeps the last calendar it got, even when off.</string>
+</resources>

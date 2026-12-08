@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A calendar page with a Bluetooth-ish arrow: 108dp adaptive icon, art inside the 72dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M34,36h40a4,4 0,0 1,4 4v32a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-32a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#E8590C" android:pathData="M34,36h40a4,4 0,0 1,4 4v8h-48v-8a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#E8590C" android:pathData="M38,32h4v8h-4zM66,32h4v8h-4z" />
+    <path android:fillColor="#E8590C" android:pathData="M38,54h8v6h-8zM50,54h8v6h-8zM62,54h8v6h-8zM38,64h8v6h-8zM50,64h8v6h-8z" />
+</vector>
