@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">Calendar Sender</string>
     <string name="intro">Sends your calendar to the Bluetooth calendar displays (Calendar-Display) near you.</string>
-    <string name="link_label">Calendar link (.ics)</string>
-    <string name="link_hint">Paste your Outlook published ICS link</string>
+    <string name="link_label">Calendar links (.ics), one per line</string>
+    <string name="link_hint">Paste your Outlook published ICS link. Add more links on new lines to show several calendars together.</string>
     <string name="weeks_label">How far ahead</string>
     <string name="send">Send now</string>
     <string name="preview">Preview</string>

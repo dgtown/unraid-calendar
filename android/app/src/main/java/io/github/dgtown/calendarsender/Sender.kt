@@ -29,6 +29,9 @@ class Settings(context: Context) {
     var url: String
         get() = p.getString("url", "") ?: ""
         set(v) = p.edit().putString("url", v.trim()).apply()
+    /** The calendar links: one per line (commas and spaces work too). */
+    val urls: List<String>
+        get() = url.split(Regex("[\\s,]+")).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     var weeks: Int
         get() = p.getInt("weeks", 6)
         set(v) = p.edit().putInt("weeks", v).apply()
@@ -55,9 +58,6 @@ class Settings(context: Context) {
     var lastResult: String
         get() = p.getString("lastResult", "") ?: ""
         set(v) = p.edit().putString("lastResult", v).apply()
-    var lastIcsWhen: Long
-        get() = p.getLong("lastIcsWhen", 0)
-        set(v) = p.edit().putLong("lastIcsWhen", v).apply()
 
     fun listen(l: SharedPreferences.OnSharedPreferenceChangeListener) = p.registerOnSharedPreferenceChangeListener(l)
     fun unlisten(l: SharedPreferences.OnSharedPreferenceChangeListener) = p.unregisterOnSharedPreferenceChangeListener(l)
@@ -68,7 +68,12 @@ class SendResult(val ok: Boolean, val message: String, val packed: Packed? = nul
 object Sender {
     private val lock = Mutex()
 
-    private fun cacheFile(context: Context) = File(context.filesDir, "last.ics")
+    /** The last good copy of each link, so a link that's down doesn't empty the display. */
+    private fun cacheFile(context: Context, url: String): File {
+        val hash = java.security.MessageDigest.getInstance("SHA-1").digest(url.toByteArray())
+            .joinToString("") { "%02x".format(it) }.take(16)
+        return File(context.filesDir, "cal-$hash.ics")
+    }
 
     fun time(ms: Long): String = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(ms))
 
@@ -79,41 +84,57 @@ object Sender {
         conn.readTimeout = 60_000
         conn.setRequestProperty("User-Agent", "calendar-display-sender")
         try {
-            if (conn.responseCode !in 200..299) throw Exception("the link answered ${conn.responseCode}")
+            if (conn.responseCode !in 200..299) throw Exception("it answered ${conn.responseCode}")
             val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (!looksLikeCalendar(text)) throw Exception("the link didn't return a calendar")
+            if (!looksLikeCalendar(text)) throw Exception("it didn't return a calendar")
             return text
         } finally {
             conn.disconnect()
         }
     }
 
-    /** The newest calendar we can get: the link, else the last copy. Second value: a note for the user. */
-    private fun calendar(context: Context, s: Settings): Pair<String, String> {
-        val cache = cacheFile(context)
-        if (s.url.isNotEmpty()) {
+    /** A short name for a link in messages: its host, plus its number when there are several. */
+    private fun label(url: String, n: Int, of: Int): String {
+        val host = try { URL(url.replace(Regex("^webcals?://", RegexOption.IGNORE_CASE), "https://")).host } catch (_: Exception) { "" }
+        return if (of > 1) "link ${n + 1}${if (host.isNotEmpty()) " ($host)" else ""}" else "the link"
+    }
+
+    /**
+     * The newest copy of every calendar link: fetched now, else the last good copy.
+     * Second value: notes for the user about links that couldn't be read.
+     */
+    private fun calendars(context: Context, s: Settings): Pair<List<String>, String> {
+        val urls = s.urls
+        if (urls.isEmpty()) throw Exception("Paste your calendar's ICS link first.")
+        val texts = ArrayList<String>()
+        val notes = ArrayList<String>()
+        urls.forEachIndexed { n, url ->
+            val cache = cacheFile(context, url)
             try {
-                val text = fetch(s.url)
+                val text = fetch(url)
                 cache.writeText(text)
-                s.lastIcsWhen = System.currentTimeMillis()
-                return text to ""
+                texts.add(text)
             } catch (e: Exception) {
+                val name = label(url, n, urls.size)
                 if (cache.exists()) {
-                    return cache.readText() to " Couldn't read the link (${e.message}), so used the copy from ${time(s.lastIcsWhen)}."
+                    texts.add(cache.readText())
+                    notes.add("Couldn't read $name (${e.message}), so used the copy from ${time(cache.lastModified())}.")
+                } else {
+                    notes.add("Couldn't read $name: ${e.message}.")
                 }
-                throw Exception("Couldn't read the calendar link: ${e.message}")
             }
         }
-        if (cache.exists()) return cache.readText() to ""
-        throw Exception("Paste your calendar's ICS link first.")
+        if (texts.isEmpty()) throw Exception(notes.joinToString(" "))
+        return texts to notes.joinToString(" ").let { if (it.isEmpty()) "" else " $it" }
     }
 
     /** Builds what would be sent, without Bluetooth (for the preview). */
     suspend fun pack(context: Context): Pair<Packed, String> = withContext(Dispatchers.IO) {
         val s = Settings(context)
-        val (text, note) = calendar(context, s)
+        val (texts, note) = calendars(context, s)
         val now = System.currentTimeMillis() / 1000
-        val events = parseIcs(text, now - 8 * DAY, now + (s.weeks * 7 + 2) * DAY)
+        // All the calendars together, as one.
+        val events = texts.flatMap { parseIcs(it, now - 8 * DAY, now + (s.weeks * 7 + 2) * DAY) }.sortedBy { it.start }
         buildMessages(events, s.key, now = now, weeksAhead = s.weeks) to note
     }
 

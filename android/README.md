@@ -25,7 +25,9 @@ Needs Android 12 or newer and Bluetooth.
 
 ## Set up
 
-1. Paste your Outlook published ICS link (the same one the phone page uses).
+1. Paste your Outlook published ICS link (the same one the phone page uses). To show several calendars
+   together, put each link on its own line; the display gets them merged into one calendar. If a link
+   can't be read, the app uses its last good copy of that link and says so.
 2. Near a display, tap **Send now**. The first time, allow **Nearby devices**.
 3. Each display accepts only the first phone or computer that sent to it. If the app says the display
    knows a different phone: on the display, hold the screen 5 seconds, let go, tick
