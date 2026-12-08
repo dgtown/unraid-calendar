@@ -31,8 +31,8 @@
             android:layout_height="wrap_content"
             android:hint="@string/link_hint"
             android:importantForAutofill="no"
-            android:inputType="textUri"
-            android:maxLines="3" />
+            android:inputType="textUri|textMultiLine"
+            android:maxLines="8" />
 
         <TextView
             style="@style/Label"
