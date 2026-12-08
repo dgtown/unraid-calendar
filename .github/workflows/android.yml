@@ -1,0 +1,83 @@
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'desktop/send_to_display.py', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['android/**', 'desktop/send_to_display.py', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      # What the Python app (and so the phone page) sends for the test calendar; the app's tests
+      # check it sends exactly the same lines.
+      - name: Python app's output for the test calendar
+        env:
+          TZ: America/New_York
+        run: |
+          pip install -r desktop/requirements.txt
+          python - <<'PY'
+          import sys, time
+          from datetime import datetime
+          sys.path.insert(0, "desktop")
+          time.tzset()
+          import send_to_display as s
+          ics = open("android/app/src/test/resources/outlook.ics", encoding="utf-8").read()
+          now = datetime(2026, 11, 23, 8, 0).timestamp()
+          out = s.build_messages(s.parse_ics(ics, now - 8 * 86400, now + 44 * 86400), "abcdefgh12345678", now=now, weeks_ahead=6)
+          open("expected.jsonl", "w").write("\n".join(out["lines"]) + "\n")
+          PY
+
+      - name: Test
+        env:
+          EXPECTED_LINES: ${{ github.workspace }}/expected.jsonl
+        run: gradle -p android testReleaseUnitTest --stacktrace
+
+      - name: Build the APK
+        run: |
+          gradle -p android assembleRelease -PversionCode=${{ github.run_number }}
+          cp android/app/build/outputs/apk/release/app-release.apk calendar-sender.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calendar-sender
+          path: calendar-sender.apk
+
+  # On main, also publish the APK as a release so the phone can download it with a plain link:
+  # .../releases/download/android-latest/calendar-sender.apk
+  release:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: calendar-sender
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create android-latest -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false \
+              --title "Android app (latest build)" \
+              --notes "Calendar Sender for Android, rebuilt on every change. Open this page on the phone, tap calendar-sender.apk, and install it (allow installs from your browser when asked). Newer builds install over the old one and keep its settings."
+          gh release upload android-latest calendar-sender.apk -R "$GITHUB_REPOSITORY" --clobber
