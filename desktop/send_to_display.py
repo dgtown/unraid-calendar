@@ -1,4 +1,5 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
+# (Not "/usr/bin/env python3": on Windows, "py send_to_display.py" then searches PATH for python3 and hits the Microsoft Store shortcut.)
 """Send to display: the Python version of the phone page.
 
 Reads a calendar link (.ics, such as Outlook's published calendar) or a downloaded .ics file and
